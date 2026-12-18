@@ -86,7 +86,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2789e822}
     <div class="toolbar">
       <div class="who" id="who">Connecting...</div>
       <div class="actions">
-        <button class="btn" id="roleBtn">Admin / Owner</button>
+        <button class="btn" id="roleBtn">Owner / Admin Login</button>
         <button class="btn hidden" id="reportsBtn">Reports</button>
         <button class="btn" id="renameBtn">Change name</button>
       </div>
@@ -112,8 +112,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2789e822}
 
 <div class="overlay" id="codeOverlay">
   <form class="modal" id="codeForm">
-    <h2>Moderator access</h2>
-    <p>Enter your private 8-character owner or admin code. Never share this code with anyone.</p>
+    <h2>Owner / Admin Login</h2>
+    <p>Enter your private 8-character code to activate your role on this device. You can use the same code on another device too. Never share it.</p>
     <input id="codeInput" minlength="8" maxlength="8" autocomplete="off" placeholder="8-character code" required>
     <div class="modalfoot"><button class="btn" type="button" id="cancelCode">Cancel</button><button class="btn primary" type="submit">Verify code</button></div>
   </form>
@@ -201,7 +201,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2789e822}
   }
 
   function updateRoleUI() {
-    $("roleBtn").textContent = currentRole ? (currentRole.toUpperCase()) : "Admin / Owner";
+    $("roleBtn").textContent = currentRole ? (currentRole.toUpperCase()) : "Owner / Admin Login";
     $("reportsBtn").classList.toggle("hidden", !currentRole);
   }
 
@@ -317,10 +317,21 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2789e822}
     e.preventDefault();
     const code=$("codeInput").value.trim();
     if(code.length!==8){status("Code must be exactly 8 characters.","error");return;}
+    const submit=$("codeForm").querySelector('button[type="submit"]');
+    submit.disabled=true;
     const {data,error}=await callFunction("claim-chat-role",{code});
-    if(error){status(error.message || "Code verification failed.","error");return;}
-    currentRole=data.role;hide("codeOverlay");updateRoleUI();await loadMessages();
-    status("Moderator role activated: "+data.role,"good");
+    submit.disabled=false;
+    if(error){
+      let message=error.message || "Code verification failed.";
+      try {
+        const payload=await error.context.json();
+        if(payload && payload.error) message=payload.error;
+      } catch {}
+      status(message,"error");
+      return;
+    }
+    currentRole=data.role;hide("codeOverlay");$("codeInput").value="";updateRoleUI();await loadMessages();
+    status(data.role.toUpperCase()+" access activated on this device.","good");
   });
 
   async function moderate(action,value) {
