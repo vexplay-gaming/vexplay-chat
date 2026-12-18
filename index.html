@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<title>VexPlay Chat</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
+<style>
+:root{color-scheme:dark;--bg:#050d19;--panel:#0a1729;--panel2:#102440;--line:#1c3b60;--blue:#2789e8;--cyan:#64c8ff;--muted:#9eacc0;--green:#42e5ad;--red:#ff7185}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#102744 0,#071426 48%,#050d19 100%);color:#f4f8ff;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer}
+.shell{max-width:980px;margin:0 auto;padding:28px 16px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#1b5b91,#12335a);display:grid;place-items:center;font-size:24px;box-shadow:inset 0 0 0 1px #ffffff15}
+h1{font-size:22px;margin:0;letter-spacing:-.4px}
+.sub{color:var(--muted);font-size:13px;margin-top:3px}
+.live{display:flex;align-items:center;gap:7px;color:var(--green);font-size:12px;font-weight:800;letter-spacing:.5px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #42e5ad88}
+.panel{background:#081629eF;border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 60px #0005;overflow:hidden}
+.notice{padding:11px 16px;background:#10243b;border-bottom:1px solid var(--line);color:#c3d3e8;font-size:12px;line-height:1.5}
+.notice strong{color:#fff}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.who{font-size:13px;color:var(--muted)}.who b{color:#fff}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid #29496d;background:#102440;color:#eaf4ff;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:700}
+.btn:hover{border-color:var(--blue);background:#163456}
+.btn.primary{background:linear-gradient(135deg,#1477d4,#1b9bdb);border-color:#2998e8;color:white}
+.btn.danger{color:#ffc2ca;border-color:#713746;background:#321b2a}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chat{height:min(60vh,560px);min-height:330px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.empty{margin:auto;text-align:center;color:var(--muted);font-size:14px}
+.msg{display:flex;gap:10px;align-items:flex-start;max-width:100%}
+.avatar{flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:#153b65;display:grid;place-items:center;color:#bde5ff;font-weight:800;font-size:12px}
+.bubble{min-width:0;max-width:min(720px,calc(100% - 46px));background:#10223a;border:1px solid #1b3859;border-radius:4px 14px 14px 14px;padding:10px 12px}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.name{font-size:12px;font-weight:800;color:#d9edff}
+.time{font-size:10px;color:#8297b1}
+.role{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:#8bd5ff;border:1px solid #28547a;padding:2px 5px;border-radius:5px}
+.body{font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:#f2f6fc}
+.msgtools{display:flex;gap:6px;margin-top:7px}
+.mini{background:transparent;border:0;color:#91aac5;font-size:11px;padding:2px 0}
+.mini:hover{color:#fff;text-decoration:underline}
+.composer{display:flex;gap:9px;padding:14px 16px;border-top:1px solid var(--line);background:#071426}
+.composer input,.field{min-width:0;flex:1;background:#0c1d32;border:1px solid #244363;color:white;border-radius:11px;padding:12px 13px;outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2789e822}
+.composer input::placeholder,.field::placeholder{color:#7288a3}
+.status{min-height:20px;padding:0 16px 12px;color:#9eacc0;font-size:12px}
+.status.error{color:#ff9eaa}.status.good{color:var(--green)}
+.overlay{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.modal{width:min(440px,100%);background:#0a1729;border:1px solid #285078;border-radius:18px;padding:20px;box-shadow:0 20px 80px #0009}
+.modal h2{font-size:18px;margin:0 0 8px}
+.modal p{color:var(--muted);font-size:13px;line-height:1.5}
+.modal input{width:100%;margin:8px 0 12px;background:#071426;border:1px solid #29496d;border-radius:10px;color:white;padding:12px;outline:none}
+.modalfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.reportlist{padding:14px 16px;border-top:1px solid var(--line);display:none}
+.reportitem{padding:10px;border:1px solid #29496d;border-radius:10px;margin-top:8px;font-size:12px;color:#c5d4e6}
+.hidden{display:none!important}
+@media(max-width:560px){.shell{padding:18px 10px}.top{align-items:flex-start}.toolbar{align-items:flex-start;flex-direction:column}.chat{height:58vh;padding:13px}.composer{padding:11px}.composer .btn{padding:9px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">💬</div>
+      <div><h1>VexPlay Chat</h1><div class="sub">Talk with the community</div></div>
+    </div>
+    <div class="live"><i></i> LIVE</div>
+  </header>
+
+  <main class="panel">
+    <div class="notice"><strong>Community reminder:</strong> Be respectful. Do not post your real name, address, school, phone number, passwords, or other private information.</div>
+    <div class="toolbar">
+      <div class="who" id="who">Connecting...</div>
+      <div class="actions">
+        <button class="btn" id="roleBtn">Admin / Owner</button>
+        <button class="btn hidden" id="reportsBtn">Reports</button>
+        <button class="btn" id="renameBtn">Change name</button>
+      </div>
+    </div>
+    <section class="chat" id="chat"><div class="empty">Connecting to VexPlay Chat...</div></section>
+    <form class="composer" id="sendForm">
+      <input id="messageInput" maxlength="500" autocomplete="off" placeholder="Write a message..." aria-label="Message" disabled>
+      <button class="btn primary" id="sendBtn" type="submit" disabled>Send</button>
+    </form>
+    <div class="status" id="status" role="status">Starting chat...</div>
+    <section class="reportlist" id="reportList"></section>
+  </main>
+</div>
+
+<div class="overlay" id="nameOverlay">
+  <form class="modal" id="nameForm">
+    <h2>Choose your chat name</h2>
+    <p>Pick a nickname between 2 and 24 characters. Avoid using your real name or private information.</p>
+    <input id="nameInput" maxlength="24" minlength="2" placeholder="Your nickname" required>
+    <div class="modalfoot"><button class="btn primary" type="submit">Join chat</button></div>
+  </form>
+</div>
+
+<div class="overlay" id="codeOverlay">
+  <form class="modal" id="codeForm">
+    <h2>Moderator access</h2>
+    <p>Enter your private 8-character owner or admin code. Never share this code with anyone.</p>
+    <input id="codeInput" minlength="8" maxlength="8" autocomplete="off" placeholder="8-character code" required>
+    <div class="modalfoot"><button class="btn" type="button" id="cancelCode">Cancel</button><button class="btn primary" type="submit">Verify code</button></div>
+  </form>
+</div>
+
+<div class="overlay" id="reportOverlay">
+  <form class="modal" id="reportForm">
+    <h2>Report message</h2>
+    <p>Tell the moderators why this message should be reviewed.</p>
+    <input id="reportReason" minlength="3" maxlength="300" placeholder="Reason for report" required>
+    <div class="modalfoot"><button class="btn" type="button" id="cancelReport">Cancel</button><button class="btn primary" type="submit">Submit report</button></div>
+  </form>
+</div>
+
+<script>
+(() => {
+  const SUPABASE_URL = "https://disfsmxaqlpcixfjuxqc.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_d6DaW9CulGyJ3zZmueqK0Q_nAVr9hdL";
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = (id) => document.getElementById(id);
+  let currentUser = null, currentProfile = null, currentRole = null;
+  let selectedReportMessage = null, channel = null, messagesCache = [];
+
+  function status(message, kind="") {
+    $("status").textContent = message;
+    $("status").className = "status " + kind;
+  }
+  function show(id) { $(id).style.display = "flex"; }
+  function hide(id) { $(id).style.display = "none"; }
+  function escapeText(s) { return String(s ?? ""); }
+  function initials(name) { return (name || "?").trim().slice(0,2).toUpperCase(); }
+  function formatTime(value) {
+    return new Date(value).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  }
+  function callFunction(name, body) {
+    return client.functions.invoke(name, { body });
+  }
+
+  async function boot() {
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      const { data, error } = await client.auth.signInAnonymously();
+      if (error) throw error;
+      currentUser = data.user;
+    } else {
+      currentUser = sessionData.session.user;
+    }
+
+    const { data: profile, error: profileError } = await client
+      .from("profiles").select("id,display_name").eq("id", currentUser.id).maybeSingle();
+    if (profileError) throw profileError;
+
+    if (!profile) {
+      show("nameOverlay");
+      $("nameInput").focus();
+    } else {
+      currentProfile = profile;
+      await afterProfile();
+    }
+  }
+
+  async function saveName(name) {
+    const clean = name.trim().replace(/\s+/g, " ");
+    if (clean.length < 2 || clean.length > 24) throw new Error("Name must be 2-24 characters.");
+    const { error } = await client.from("profiles").insert({id:currentUser.id,display_name:clean});
+    if (error) throw error;
+    currentProfile = {id:currentUser.id,display_name:clean};
+    hide("nameOverlay");
+    await afterProfile();
+  }
+
+  async function afterProfile() {
+    $("who").innerHTML = 'Signed in as <b></b>';
+    $("who").querySelector("b").textContent = currentProfile.display_name;
+    $("messageInput").disabled = false;
+    $("sendBtn").disabled = false;
+    const { data: roleRow } = await client.from("user_roles").select("role").eq("user_id",currentUser.id).maybeSingle();
+    currentRole = roleRow?.role || null;
+    updateRoleUI();
+    await loadMessages();
+    subscribe();
+    status("You're connected.", "good");
+  }
+
+  function updateRoleUI() {
+    $("roleBtn").textContent = currentRole ? (currentRole.toUpperCase()) : "Admin / Owner";
+    $("reportsBtn").classList.toggle("hidden", !currentRole);
+  }
+
+  async function loadMessages() {
+    const { data, error } = await client.from("messages")
+      .select("id,user_id,body,created_at").order("created_at",{ascending:true}).limit(100);
+    if (error) throw error;
+    messagesCache = data || [];
+    const ids = [...new Set(messagesCache.map(m=>m.user_id))];
+    let profiles = {};
+    if (ids.length) {
+      const { data: people, error: pErr } = await client.from("profiles").select("id,display_name").in("id",ids);
+      if (pErr) throw pErr;
+      (people||[]).forEach(p=>profiles[p.id]=p.display_name);
+    }
+    renderMessages(profiles);
+  }
+
+  function renderMessages(profiles={}) {
+    const area = $("chat");
+    area.replaceChildren();
+    if (!messagesCache.length) {
+      const empty=document.createElement("div");empty.className="empty";empty.textContent="No messages yet. Start the conversation!";area.append(empty);return;
+    }
+    messagesCache.forEach(m=>{
+      const row=document.createElement("article");row.className="msg";
+      const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=initials(profiles[m.user_id] || "Player");
+      const bubble=document.createElement("div");bubble.className="bubble";
+      const meta=document.createElement("div");meta.className="meta";
+      const name=document.createElement("span");name.className="name";name.textContent=profiles[m.user_id] || "Player";
+      const time=document.createElement("span");time.className="time";time.textContent=formatTime(m.created_at);
+      meta.append(name,time);
+      if (m.user_id===currentUser.id) { const you=document.createElement("span");you.className="role";you.textContent="YOU";meta.append(you); }
+      const body=document.createElement("div");body.className="body";body.textContent=escapeText(m.body);
+      bubble.append(meta,body);
+      const tools=document.createElement("div");tools.className="msgtools";
+      const report=document.createElement("button");report.className="mini";report.textContent="Report";report.onclick=()=>{selectedReportMessage=m.id;show("reportOverlay");$("reportReason").focus();};
+      tools.append(report);
+      if (currentRole && m.user_id!==currentUser.id) {
+        const mute=document.createElement("button");mute.className="mini";mute.textContent="Mute user";mute.onclick=()=>moderate("mute_user",m.user_id);tools.append(mute);
+      }
+      if (currentRole) {
+        const del=document.createElement("button");del.className="mini";del.textContent="Delete";del.onclick=()=>moderate("delete_message",m.id);tools.append(del);
+      }
+      bubble.append(tools);row.append(avatar,bubble);area.append(row);
+    });
+    area.scrollTop=area.scrollHeight;
+  }
+
+  function subscribe() {
+    if (channel) client.removeChannel(channel);
+    channel = client.channel("vexplay-chat-live")
+      .on("postgres_changes",{event:"*",schema:"public",table:"messages"},()=>loadMessages().catch(e=>status(e.message,"error")))
+      .subscribe((state)=>{ if(state==="CHANNEL_ERROR") status("Live updates disconnected. Refresh the page to reconnect.","error"); });
+  }
+
+  $("nameForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    try { await saveName($("nameInput").value); }
+    catch(err){ status(err.message,"error"); }
+  });
+
+  $("sendForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const input=$("messageInput"), message=input.value.trim();
+    if(!message) return;
+    $("sendBtn").disabled=true;
+    const { error } = await callFunction("send-message",{message});
+    $("sendBtn").disabled=false;
+    if(error){status(error.message || "Could not send message.","error");return;}
+    input.value="";input.focus();status("Message sent.","good");
+    await loadMessages();
+  });
+
+  $("renameBtn").addEventListener("click",()=>{
+    const next=prompt("Choose a new nickname (2-24 characters):",currentProfile.display_name);
+    if(next===null)return;
+    const clean=next.trim().replace(/\s+/g," ");
+    if(clean.length<2||clean.length>24){status("Name must be 2-24 characters.","error");return;}
+    client.from("profiles").update({display_name:clean}).eq("id",currentUser.id)
+      .then(({error})=>{if(error)status(error.message,"error");else{currentProfile.display_name=clean;$("who").querySelector("b").textContent=clean;loadMessages();status("Name updated.","good");}});
+  });
+
+  $("roleBtn").addEventListener("click",()=>{
+    if(currentRole){status("You have "+currentRole+" permissions.","good");return;}
+    $("codeInput").value="";show("codeOverlay");$("codeInput").focus();
+  });
+  $("cancelCode").addEventListener("click",()=>hide("codeOverlay"));
+  $("codeForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const code=$("codeInput").value.trim();
+    if(code.length!==8){status("Code must be exactly 8 characters.","error");return;}
+    const {data,error}=await callFunction("claim-chat-role",{code});
+    if(error){status(error.message || "Code verification failed.","error");return;}
+    currentRole=data.role;hide("codeOverlay");updateRoleUI();await loadMessages();
+    status("Moderator role activated: "+data.role,"good");
+  });
+
+  async function moderate(action,value) {
+    let body={action};
+    if(action==="delete_message") {
+      if(!confirm("Delete this message?"))return;
+      body.message_id=value;
+    } else {
+      const mins=prompt("Mute duration in minutes (1-1440):","10");
+      if(mins===null)return;
+      body.user_id=value;body.minutes=Number(mins);body.reason="Chat moderation";
+    }
+    const {error}=await callFunction("moderate-chat",body);
+    if(error){status(error.message || "Moderation action failed.","error");return;}
+    status(action==="delete_message"?"Message deleted.":"User muted.","good");
+    await loadMessages();
+  }
+
+  $("reportForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const reason=$("reportReason").value.trim();
+    if(!selectedReportMessage||reason.length<3)return;
+    const {error}=await client.from("reports").insert({
+      message_id:selectedReportMessage,reporter_id:currentUser.id,reason
+    });
+    if(error)status(error.message,"error");
+    else status("Report sent to moderators.","good");
+    $("reportReason").value="";hide("reportOverlay");
+  });
+  $("cancelReport").addEventListener("click",()=>hide("reportOverlay"));
+
+  $("reportsBtn").addEventListener("click",async()=>{
+    const list=$("reportList");
+    if(list.style.display==="block"){list.style.display="none";return;}
+    list.style.display="block";list.textContent="Loading reports...";
+    const {data,error}=await client.from("reports").select("id,message_id,reporter_id,reason,created_at").order("created_at",{ascending:false}).limit(50);
+    if(error){list.textContent="Could not load reports: "+error.message;return;}
+    list.replaceChildren();
+    const heading=document.createElement("b");heading.textContent="Recent reports";list.append(heading);
+    if(!data.length){const p=document.createElement("p");p.textContent="No reports yet.";list.append(p);return;}
+    data.forEach(r=>{
+      const item=document.createElement("div");item.className="reportitem";
+      item.textContent="Reason: "+r.reason+" | Message ID: "+r.message_id+" | Report ID: "+r.id;
+      list.append(item);
+    });
+  });
+
+  boot().catch(err=>{
+    console.error(err);
+    status("Setup issue: "+(err.message||"Could not connect.")+". Check that Anonymous Sign-Ins are enabled in Supabase Auth settings.","error");
+    $("who").textContent="Chat setup needed";
+  });
+})();
+</script>
+</body>
+</html>
